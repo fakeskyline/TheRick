@@ -6,7 +6,7 @@ The archive is not an editable Unity project. It contains a Windows player, seve
 
 ## Recovery
 
-Start with docs/RECOVERY.md. The preferred first pass is to export an editable project with AssetRipper, then use the included UnityPy script to inventory serialized objects and extract supported assets.
+Start with docs/RECOVERY.md and see docs/ARCHIVE_INVENTORY.md for measured contents of the supplied build. The preferred first pass is to export an editable project with AssetRipper, then use the included UnityPy script to inventory serialized objects and extract supported assets.
 
 ```bash
 python -m pip install -r requirements.txt
