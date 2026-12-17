@@ -45,3 +45,17 @@ Small scene-file sizes do not imply empty scenes: scene files hold serialized ob
 ## Interpretation
 
 The archive contains the core serialized inputs needed for a serious recovery attempt. The large .resS streams should be processed together with their matching sharedassets*.assets files and the complete game data directory. Extracting only the seven level files would lose dependencies.
+
+## Scene-level evidence recovered from serialized strings
+
+The seven scene files were read directly from the archive and their printable strings inspected. These are object/UI labels embedded in the serialized data, not a full hierarchy reconstruction.
+
+- level0: Main Camera, Disclaimer.
+- level1: Level Controller, Canvas, Main Camera, EventSystem, Menu, disclaimer text, and input labels.
+- level2: Play, Black Box, support, training Btn, Dialogue, Training.
+- level3: Training-oriented scene labels including Player, Lever, Level, Shoot Stand End, Hit End, Shoot Crouch End, Power Up Screen, Training Sc, enemy Pos, health/points labels, and keyboard input labels.
+- level4: Main gameplay scene labels including Rick, Morty, Game Manager, Scene Control, Pause Menu, Sound Manager, ground, BG 1/BG 2, and dialogue strings.
+- level5: Boss encounter scene labels including Final Boss Pos, Boss 2 Gen, Boss 2 Attack Pos, Boss1 Pos Gen, Enemy Gen, Player, Game Manager, health/energy UI, and Retry.
+- level6: retry/menu scene labels including retry 1, Exit 1, Main Camera, and Menu.
+
+This gives a more concrete scene map than filenames alone: level1 appears to be the main menu, level2 a play/training selection screen, level3 a training scene, level4 a primary gameplay scene, level5 a boss scene, and level6 a retry/menu flow. Those scene roles are inferred from embedded labels and still need validation in an exported project or running game.
