@@ -1,0 +1,18 @@
+# Local game source and recovery output
+Rick&Morty V.01.zip
+Rick and Morty_Data/
+recovered/
+recovered-*/
+ExportedProject/
+AuxiliaryFiles/
+AssetRipper/
+*.assets
+*.assets.resS
+*.resource
+*.resS
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
