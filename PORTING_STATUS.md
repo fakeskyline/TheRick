@@ -33,11 +33,21 @@ This is **reconstruction**, not a guaranteed one-click conversion. Some scene/ob
 - [x] Confirm Windows player build, not source project
 - [x] Confirm seven serialized scene files and multiple serialized asset/resource files exist
 - [x] Identify gameplay-related managed assembly metadata
-- [ ] Extract and inventory serialized assets/scenes
-- [ ] Recover gameplay logic from managed assembly
+- [x] Inspect archive file inventory and record exact scene/resource-stream sizes
+- [x] Add UnityPy extraction/inventory tool and recovery documentation
+- [ ] Run full serialized asset extraction (requires UnityPy in an environment with dependencies installed)
+- [ ] Decompile and recover gameplay logic from managed assembly
 - [ ] Reconstruct Unity project and validate scenes
 - [ ] Build and test Android APK
 - [ ] Add mobile touch controls (later milestone)
+
+## Tooling added
+
+- `tools/extract_unity.py`: exports supported textures, sprites, audio, fonts, text assets, and readable serialized-object typetrees; writes inventory, summary, and failure reports.
+- `docs/RECOVERY.md`: AssetRipper-first recovery workflow, UnityPy secondary extraction, managed assembly inspection, and Android validation sequence.
+- `docs/ARCHIVE_INVENTORY.md`: measured archive size, scene sizes, resource stream sizes, and file counts.
+
+The extraction script has been committed but has not yet been run against the archive: this execution environment has no network access to install UnityPy. No extracted assets, reconstructed Unity project, or APK are being claimed at this stage.
 
 ## Technical baseline
 
