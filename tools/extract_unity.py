@@ -51,9 +51,10 @@ def main() -> int:
     exported: Counter[str] = Counter()
     records: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
-    total = len(env.objects)
+    objects = list(env.objects.values()) if isinstance(env.objects, dict) else list(env.objects)
+    total = len(objects)
 
-    for index, obj in enumerate(env.objects):
+    for index, obj in enumerate(objects):
         kind = getattr(getattr(obj, "type", None), "name", "Unknown")
         counts[kind] += 1
         try:
