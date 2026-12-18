@@ -6,7 +6,7 @@ The archive is not an editable Unity project. It contains a Windows player, seve
 
 ## Recovery
 
-Start with docs/RECOVERY.md. The measured archive contents and scene labels are in docs/ARCHIVE_INVENTORY.md; the gameplay symbol inventory recovered from Assembly-CSharp.dll is in docs/MANAGED_CODE_MAP.md.
+Start with docs/RECOVERY.md. The measured archive contents and scene labels are in docs/ARCHIVE_INVENTORY.md; gameplay symbols from Assembly-CSharp.dll are mapped in docs/MANAGED_CODE_MAP.md; preliminary names found in serialized asset files are recorded in docs/SERIALIZED_ASSET_CLUES.md.
 
 The preferred next pass is to export an editable project with AssetRipper, then use the included UnityPy script to inventory serialized objects and extract supported assets.
 
