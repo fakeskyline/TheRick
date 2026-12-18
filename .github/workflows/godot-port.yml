@@ -39,8 +39,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p input unity-project
-          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern "therick-unity-project.zip" --dir input
+          ARCHIVE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$SOURCE_TAG/therick-unity-project.zip"
+          curl -fL --retry 5 --retry-all-errors --retry-delay 3 \
+            "$ARCHIVE_URL" -o input/therick-unity-project.zip
           test -s input/therick-unity-project.zip
           unzip -q input/therick-unity-project.zip -d unity-project
           UNITY_ROOT="$(find unity-project -type d -name Assets -printf '%h\n' -quit)"
