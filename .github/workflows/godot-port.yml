@@ -1,0 +1,140 @@
+name: Godot Android port
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: "Release tag containing therick-unity-project.zip"
+        required: true
+        default: "v0.2"
+        type: string
+  push:
+    branches:
+      - godot-port
+    paths:
+      - "godot/**"
+      - "tools/import_unity_assets_to_godot.py"
+      - ".github/workflows/godot-port.yml"
+      - "PORTING_STATUS.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Import recovered assets, validate Godot, export Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GODOT_VERSION: "4.4.1"
+      SOURCE_TAG: ${{ inputs.source_tag || 'v0.2' }}
+    steps:
+      - name: Checkout Godot port
+        uses: actions/checkout@v4
+
+      - name: Download recovered Unity project from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p input unity-project
+          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "therick-unity-project.zip" --dir input
+          test -s input/therick-unity-project.zip
+          unzip -q input/therick-unity-project.zip -d unity-project
+          UNITY_ROOT="$(find unity-project -type d -name Assets -printf '%h\n' -quit)"
+          test -n "$UNITY_ROOT"
+          test -f "$UNITY_ROOT/ProjectSettings/ProjectVersion.txt"
+          echo "UNITY_ROOT=$UNITY_ROOT" >> "$GITHUB_ENV"
+          cat "$UNITY_ROOT/ProjectSettings/ProjectVersion.txt"
+
+      - name: Import supported assets and inventory Unity structures
+        run: |
+          python3 tools/import_unity_assets_to_godot.py \
+            --unity-root "$UNITY_ROOT" \
+            --godot-root godot
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Download Godot editor and matching export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          curl -fL --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot/editor.zip"
+          curl -fL --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_export_templates.tpz" \
+            -o "$RUNNER_TEMP/godot/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot/editor"
+          unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
+          cp -a "$RUNNER_TEMP/godot/templates/templates/." \
+            "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot/editor" -type f -name 'Godot_*linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Import and validate Godot project headlessly
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path godot --quit
+          "$GODOT_BIN" --headless --path godot --quit-after 3
+
+      - name: Export Android debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p godot/build
+          "$GODOT_BIN" --headless --path godot \
+            --export-debug "Android" godot/build/TheRick-debug.apk
+          test -s godot/build/TheRick-debug.apk
+          file godot/build/TheRick-debug.apk
+          sha256sum godot/build/TheRick-debug.apk
+
+      - name: Upload Godot project and recovery manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Godot-project
+          path: |
+            godot/
+            !godot/.godot/
+            !godot/build/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Godot-Android-debug
+          path: godot/build/TheRick-debug.apk
+          if-no-files-found: error
+          retention-days: 14
