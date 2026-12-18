@@ -19,7 +19,7 @@ The compiled Assembly-CSharp.dll was scanned for printable identifiers. The resu
 
 Confirmed identifiers include PlayerMove2D, Collision2D, Boss1, Boss2, FinalBoss, Enemy, EnemyGen, EnemyCount, EnemyBullet, PlayerBullet, SpecialBullet_AI, LevelLoader, SceneControl, PauseMenu, SoundManager, Training, Lever, and related components. Coroutine/state-machine names expose player shooting, hit, hurt, reload, and special-action flows, as well as boss attack phases.
 
-**Important limitation:** this is symbol/string inspection, not C# decompilation. Method bodies, exact formulas, control mappings, serialized values, and complete state transitions have not been recovered.
+**Decompilation completed:** GitHub Actions run 50389086566 successfully ran ILSpy against Assembly-CSharp.dll. The recovery artifact `therick-recovery-3` contains 37 decompiled C# files, including PlayerMove2D.cs, Enemy.cs, EnemyGen.cs, Boss1.cs, Boss2.cs, FinalBoss.cs, SceneControl.cs, Training.cs, and the supporting UI/audio scripts. The decompiled source is available in the Actions artifact; it has not been copied into the public repository.
 
 ## Recovery assessment
 
@@ -45,10 +45,12 @@ This is reconstruction, not guaranteed one-click conversion. Some scene/object r
 - [x] Inspect managed assembly identifiers and document gameplay component map
 - [x] Add UnityPy extraction/inventory tool and recovery documentation
 - [ ] Run full serialized asset extraction (UnityPy is not installed in this environment)
-- [ ] Decompile and recover gameplay logic from managed assembly
-- [ ] Reconstruct Unity project and validate scenes
-- [ ] Build and test Android APK
-- [ ] Add mobile touch controls
+- [x] Decompile Assembly-CSharp.dll with ILSpy (37 C# files in recovery artifact)
+- [x] Reconstruct an editable Unity project with AssetRipper 2.0.0
+- [x] Export 7 scenes, 31 prefabs, 37 script files, and 2,073 Assets files
+- [ ] Open the reconstructed project in Unity 2020.3.17f1 and validate import/scene references
+- [ ] Configure Android Build Support and build a test APK
+- [ ] Add and test mobile touch controls
 
 ## Tooling and documentation
 
@@ -59,7 +61,7 @@ This is reconstruction, not guaranteed one-click conversion. Some scene/object r
 
 ## Current blocker
 
-The next high-value step is to run AssetRipper or UnityPy against the extracted game data and decompile Assembly-CSharp.dll with ILSpy. The environment currently lacks UnityPy, .NET/ILSpy, and AssetRipper; its package installation attempt failed because DNS/network access is unavailable. No extracted Unity project, decompiled source, or APK is being claimed.
+Asset extraction, ILSpy decompilation, and AssetRipper project reconstruction have completed on GitHub Actions. The reconstructed project is packaged as `therick-unity-reconstruction-5`; the decompiled C# source is in `therick-recovery-3`. No APK has been built yet. The next stage is to open/import the recovered project with Unity 2020.3.17f1, inspect import warnings and scene references, then configure the matching Android Build Support module and produce a test APK. Unity Editor licensing and Android module availability must be verified in CI before choosing the final build workflow.
 
 ## Technical baseline
 
