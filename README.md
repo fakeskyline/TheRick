@@ -6,7 +6,9 @@ The archive is not an editable Unity project. It contains a Windows player, seve
 
 ## Recovery
 
-Start with docs/RECOVERY.md and see docs/ARCHIVE_INVENTORY.md for measured contents of the supplied build. The preferred first pass is to export an editable project with AssetRipper, then use the included UnityPy script to inventory serialized objects and extract supported assets.
+Start with docs/RECOVERY.md. The measured archive contents and scene labels are in docs/ARCHIVE_INVENTORY.md; the gameplay symbol inventory recovered from Assembly-CSharp.dll is in docs/MANAGED_CODE_MAP.md.
+
+The preferred next pass is to export an editable project with AssetRipper, then use the included UnityPy script to inventory serialized objects and extract supported assets.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -17,7 +19,7 @@ The extraction output is local working material and should not be committed to t
 
 ## Status
 
-See PORTING_STATUS.md for verified archive findings, recovery milestones and current blockers.
+See PORTING_STATUS.md for verified archive findings, completed inspection steps and current blockers.
 
 ## Important
 
