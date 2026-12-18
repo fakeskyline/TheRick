@@ -35,7 +35,7 @@ if "2020.3.17f1" not in version:
 
 # Build-settings scene references must resolve to actual scene files.
 build_settings = (settings / "EditorBuildSettings.asset").read_text(encoding="utf-8")
-scene_paths = re.findall(r"^\\s*path: (.+\\.unity)$", build_settings, re.M)
+scene_paths = re.findall(r"^\s*path: (.+\.unity)$", build_settings, re.M)
 missing_scenes = [p for p in scene_paths if not (root / p).is_file()]
 if not scene_paths or missing_scenes:
     raise SystemExit(f"Invalid build scenes. Listed={scene_paths}; missing={missing_scenes}")
@@ -60,7 +60,7 @@ script_guids = {
 script_refs = Counter()
 for source in list(assets.rglob("*.unity")) + list(assets.rglob("*.prefab")):
     text = source.read_text(encoding="utf-8", errors="ignore")
-    script_refs.update(re.findall(r"m_Script: \\{fileID: -?\\d+, guid: ([0-9a-f]{32})", text))
+    script_refs.update(re.findall(r"m_Script: \{fileID: -?\d+, guid: ([0-9a-f]{32})", text))
 
 builtin_guids = {
     "0000000000000000e000000000000000",
