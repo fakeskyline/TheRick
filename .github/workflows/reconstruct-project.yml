@@ -90,9 +90,14 @@ jobs:
             --data-urlencode "CreateSubfolder=false" \
             http://127.0.0.1:8090/Export/UnityProject
           cat work/export-response.txt || true
-          find work/project -maxdepth 4 -type f | head -200
-          test -d work/project/Assets || find work/project -type d -name Assets -print -quit | grep -q .
-          test -d work/project/ProjectSettings || find work/project -type d -name ProjectSettings -print -quit | grep -q .
+          find work/project -maxdepth 4 -type f -print > work/project-files.txt
+          head -200 work/project-files.txt
+          PROJECT_ROOT="$(find work/project -type d -name ProjectSettings -print -quit | sed 's#/ProjectSettings$##')"
+          if [ -z "$PROJECT_ROOT" ]; then
+            echo "::error::AssetRipper export is missing ProjectSettings."
+            exit 1
+          fi
+          test -d "$PROJECT_ROOT/Assets"
 
       - name: Inspect reconstructed project and write report
         if: always()
@@ -109,7 +114,7 @@ jobs:
             echo
             if [ -n "$PROJECT_ROOT" ]; then
               echo "## Project structure"
-              echo "- Project root: `$PROJECT_ROOT`"
+              echo "- Project root: $PROJECT_ROOT"
               echo "- Assets files: $(find "$PROJECT_ROOT/Assets" -type f 2>/dev/null | wc -l)"
               echo "- Scenes: $(find "$PROJECT_ROOT/Assets" -type f -name '*.unity' 2>/dev/null | wc -l)"
               echo "- Scripts: $(find "$PROJECT_ROOT/Assets" -type f -name '*.cs' 2>/dev/null | wc -l)"
