@@ -47,6 +47,10 @@ jobs:
           DATA_DIR="$(find work/game -type d -name 'Rick and Morty_Data' -print -quit)"
           test -n "$DATA_DIR" || { echo "::error::Rick and Morty_Data directory not found"; exit 1; }
           python tools/extract_unity.py "$DATA_DIR" --output work/recovered --dump-typetrees
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
       - name: Decompile managed gameplay assembly
         shell: bash
         run: |
