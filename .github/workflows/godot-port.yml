@@ -169,7 +169,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import os
           preset = Path("godot/export_presets.cfg")
           content = preset.read_text(encoding="utf-8")
           values = {
@@ -186,7 +185,7 @@ jobs:
                       break
               else:
                   raise SystemExit(f"Missing Android export setting: {key}")
-          preset.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          preset.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Configured Android debug keystore:", Path.home() / ".android" / "debug.keystore")
           PY
           test -s "$HOME/.android/debug.keystore"
