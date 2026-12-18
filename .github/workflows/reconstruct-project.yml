@@ -98,6 +98,7 @@ jobs:
             exit 1
           fi
           test -d "$PROJECT_ROOT/Assets"
+          python3 tools/prepare_unity_project.py "$PROJECT_ROOT"
 
       - name: Inspect reconstructed project and write report
         if: always()
