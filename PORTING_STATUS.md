@@ -48,6 +48,8 @@ This is reconstruction, not guaranteed one-click conversion. Some scene/object r
 - [x] Decompile Assembly-CSharp.dll with ILSpy (37 C# files in recovery artifact)
 - [x] Reconstruct an editable Unity project with AssetRipper 2.0.0
 - [x] Export 7 scenes, 31 prefabs, 37 script files, and 2,073 Assets files
+- [x] Restore the missing Unity UI (uGUI) package dependency (com.unity.ugui 1.0.0)
+- [x] Run structural project audit: all seven build scenes resolve, metadata GUIDs are unique, and custom script references resolve
 - [ ] Open the reconstructed project in Unity 2020.3.17f1 and validate import/scene references
 - [ ] Configure Android Build Support and build a test APK
 - [ ] Add and test mobile touch controls
@@ -61,7 +63,7 @@ This is reconstruction, not guaranteed one-click conversion. Some scene/object r
 
 ## Current blocker
 
-Asset extraction, ILSpy decompilation, and AssetRipper project reconstruction have completed on GitHub Actions. The reconstructed project is packaged as `therick-unity-reconstruction-5`; the decompiled C# source is in `therick-recovery-3`. No APK has been built yet. The next stage is to open/import the recovered project with Unity 2020.3.17f1, inspect import warnings and scene references, then configure the matching Android Build Support module and produce a test APK. Unity Editor licensing and Android module availability must be verified in CI before choosing the final build workflow.
+Asset extraction, ILSpy decompilation, AssetRipper project reconstruction, and the structural audit have completed on GitHub Actions. The latest prepared project is packaged as `therick-unity-reconstruction-6`; the decompiled C# source is in `therick-recovery-3`. The audit found and fixed a missing uGUI dependency. No APK has been built yet. The next stage is to open/import the recovered project with Unity 2020.3.17f1, inspect import warnings and scene references, then configure the matching Android Build Support module and produce a test APK. Unity Editor licensing and Android module availability must be verified in CI before choosing the final build workflow.
 
 ## Technical baseline
 
