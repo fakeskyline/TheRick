@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: godot-port-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Import recovered assets, validate Godot, export Android
