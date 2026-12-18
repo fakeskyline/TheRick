@@ -170,13 +170,12 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           preset = Path("godot/export_presets.cfg")
-          content = preset.read_text(encoding="utf-8")
+          lines = preset.read_text(encoding="utf-8").splitlines()
           values = {
-              'keystore/debug': f'"{Path.home() / ".android" / "debug.keystore"}"',
-              'keystore/debug_user': '"androiddebugkey"',
-              'keystore/debug_password': '"android"',
+              "keystore/debug": f'"{Path.home() / ".android" / "debug.keystore"}"',
+              "keystore/debug_user": '"androiddebugkey"',
+              "keystore/debug_password": '"android"',
           }
-          lines = content.splitlines()
           for key, value in values.items():
               prefix = key + "="
               for index, line in enumerate(lines):
@@ -186,7 +185,6 @@ jobs:
               else:
                   raise SystemExit(f"Missing Android export setting: {key}")
           preset.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Configured Android debug keystore:", Path.home() / ".android" / "debug.keystore")
           PY
           test -s "$HOME/.android/debug.keystore"
           test -x "$ANDROID_HOME/platform-tools/adb"
@@ -194,36 +192,8 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -d "$ANDROID_HOME/ndk/23.2.8568313"
           test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
-          echo "Android SDK packages verified:"
-          find "$ANDROID_HOME" -maxdepth 2 -type d | sort | grep -E '/(platform-tools|platforms/android-35|build-tools/35.0.0|ndk/23.2.8568313|cmake/3.10.2.4988404)
-          test -s godot/build/TheRick-debug.apk
-          file godot/build/TheRick-debug.apk
-          sha256sum godot/build/TheRick-debug.apk
-
-      - name: Upload Godot project and recovery manifest
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TheRick-Godot-project
-          path: |
-            godot/
-            !godot/.godot/
-            !godot/build/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Android debug APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TheRick-Godot-Android-debug
-          path: godot/build/TheRick-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
           mkdir -p godot/build
-          "$GODOT_BIN" --headless --verbose --path godot \
-            --export-debug "Android" godot/build/TheRick-debug.apk
+          "$GODOT_BIN" --headless --verbose --path godot --export-debug "Android" godot/build/TheRick-debug.apk
           test -s godot/build/TheRick-debug.apk
           file godot/build/TheRick-debug.apk
           sha256sum godot/build/TheRick-debug.apk
