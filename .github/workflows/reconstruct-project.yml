@@ -81,12 +81,14 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8090/ >/dev/null
           echo "AssetRipper server ready"
-          curl -fsS -o work/load-response.txt -w "Load HTTP %{http_code}\n" \
-            -X POST -F "Path=$GAME_ROOT" http://127.0.0.1:8090/LoadFolder
+          curl -sS -o work/load-response.txt -w "Load HTTP %{http_code}\n" \
+            -X POST --data-urlencode "Path=$GAME_ROOT" \
+            http://127.0.0.1:8090/LoadFolder
           cat work/load-response.txt || true
-          curl -fsS -o work/export-response.txt -w "Export HTTP %{http_code}\n" \
-            -X POST -F "Path=$GITHUB_WORKSPACE/work/project" \
-            -F "CreateSubfolder=false" http://127.0.0.1:8090/Export/UnityProject
+          curl -sS -o work/export-response.txt -w "Export HTTP %{http_code}\n" \
+            -X POST --data-urlencode "Path=$GITHUB_WORKSPACE/work/project" \
+            --data-urlencode "CreateSubfolder=false" \
+            http://127.0.0.1:8090/Export/UnityProject
           cat work/export-response.txt || true
           find work/project -maxdepth 4 -type f | head -200
           test -d work/project/Assets || find work/project -type d -name Assets -print -quit | grep -q .
