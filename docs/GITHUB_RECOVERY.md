@@ -1,24 +1,27 @@
 # Running recovery on GitHub Actions
 
-The workflow `.github/workflows/recover-unity.yml` performs extraction and managed-code decompilation on a GitHub-hosted Ubuntu runner. It does not use a local workstation.
+The workflow `.github/workflows/recover-unity.yml` downloads the Windows build from a published GitHub Release, then extracts it on a GitHub-hosted runner. No local extraction or build is required.
 
-## Required input
+## Create the Release
 
-Place the original Windows build archive in the repository at:
+1. Open the repository's **Releases** page and choose **Draft a new release**.
+2. In **Choose a tag**, enter `v0.1`, then choose **Create new tag: v0.1 on publish`.
+3. Set the release title to `Source game archive`.
+4. In **Attach binaries by dropping them here or selecting them**, upload the file with this exact name: `Rick&Morty V.01.zip`.
+5. Leave **Set as a pre-release** unchecked. Publish the release.
 
-`input/Rick&Morty V.01.zip`
+The ZIP is a Release asset, not a file committed into the repository. Keep the repository private if you do not have permission to redistribute the original game files.
 
-Do not commit extracted game assets or decompiled third-party code to the public repository. The workflow reads the archive from the checkout and publishes its output only as a temporary Actions artifact (14-day retention).
+## Run recovery
 
-## Run
+1. Open **Actions → Recover Windows Unity build → Run workflow**.
+2. In **Use workflow from**, select the branch containing the workflow (usually `main`).
+3. In **release_tag**, enter the release tag: `v0.1`.
+4. Click **Run workflow**.
+5. When it finishes, open the run and download the `therick-recovery-N` artifact.
 
-1. Upload the ZIP to `input/Rick&Morty V.01.zip` in the repository.
-2. Open **Actions → Recover Windows Unity build → Run workflow**.
-3. Keep the default archive path and start the run.
-4. Download the `therick-recovery-N` artifact after the run completes.
-
-The workflow installs UnityPy from `requirements.txt`, extracts supported serialized assets and typetrees, then uses ILSpy to decompile `Assembly-CSharp.dll`.
+The workflow installs UnityPy, exports supported assets and serialized typetrees, then decompiles `Assembly-CSharp.dll` with ILSpy. The artifact is retained for 14 days.
 
 ## Android build status
 
-This workflow is an extraction/decompilation stage, not an APK build. The supplied archive is a Windows player build and does not contain a Unity Editor project (`Assets/`, `Packages/`, `ProjectSettings/`). An Android build becomes possible only after a Unity project is reconstructed and its scenes, references, scripts, and mobile input are validated. No APK is produced or claimed by this workflow.
+This is the extraction/decompilation stage, not an APK build. The supplied archive is a Windows player build and does not contain a Unity Editor project (`Assets/`, `Packages/`, `ProjectSettings/`). An Android build requires reconstructing and validating that project first. No APK is produced by this workflow.
