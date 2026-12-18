@@ -1,0 +1,86 @@
+name: Build TheRick for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful Unity reconstruction run ID"
+        required: true
+        default: "50392077091"
+        type: string
+  push:
+    paths:
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE repository secret. Add your Unity Personal license XML in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Download reconstructed Unity project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '50392077091' }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded project
+          gh run download "$SOURCE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "therick-unity-reconstruction-6" \
+            --dir downloaded
+          test -s downloaded/therick-unity-project.zip
+          unzip -q downloaded/therick-unity-project.zip -d project
+          test -f project/ProjectSettings/ProjectVersion.txt
+          test -d project/Assets
+          cat project/ProjectSettings/ProjectVersion.txt
+
+      - name: Free disk space for Android toolchain
+        uses: jlumbroso/free-disk-space@v1.3.1
+
+      - name: Build APK with Unity 2020.3.17f1
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: project
+          targetPlatform: Android
+          buildName: TheRick
+          buildsPath: build
+          allowDirtyBuild: true
+
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Unity completed without producing an APK."
+            find build -maxdepth 5 -type f -print || true
+            exit 1
+          fi
+          mkdir -p output
+          cp "$APK" output/TheRick-Android.apk
+          sha256sum output/TheRick-Android.apk
+          ls -lh output/TheRick-Android.apk
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Android-test
+          path: output/TheRick-Android.apk
+          if-no-files-found: error
+          retention-days: 7
