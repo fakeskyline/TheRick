@@ -39,22 +39,24 @@ jobs:
           test -f "$GAME_ROOT/Rick and Morty_Data/Managed/Assembly-CSharp.dll"
 
       - name: Download AssetRipper 2.0.0 for Linux
+        shell: bash
         run: |
+          set -euo pipefail
           curl -fL --retry 3 \
             https://github.com/AssetRipper/AssetRipper/releases/download/2.0.0/AssetRipper_linux_x64.tar.xz \
             -o /tmp/assetripper.tar.xz
           echo "6f5d4352d36795b944243eb3ec790ec37dbca6d6756e52605bc8616e042d384e  /tmp/assetripper.tar.xz" | sha256sum -c -
           mkdir -p /tmp/assetripper
           tar -xJf /tmp/assetripper.tar.xz -C /tmp/assetripper
+
           echo "Extracted AssetRipper files:"
-          find /tmp/assetripper -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | head -100
-          RIPPER_BIN="$(find /tmp/assetripper -type f -perm /111 \\\n            \( -name 'AssetRipper' -o -name 'AssetRipper.GUI.Free' -o -name 'AssetRipper.GUI.Web' -o -name 'AssetRipper.GUI.Web' \) -print -quit)"
-          if [ -z "$RIPPER_BIN" ]; then
-            RIPPER_BIN="$(find /tmp/assetripper -type f -perm /111 -print -quit)"
-          fi
-          if [ -z "$RIPPER_BIN" ]; then
-            echo "No executable found in the AssetRipper archive."
-            find /tmp/assetripper -maxdepth 5 -type f -printf '%p\\n'
+          find /tmp/assetripper -maxdepth 3 -type f -print | head -100
+
+          # AssetRipper 2.0.0 Linux x64 release ships this exact NativeAOT executable.
+          RIPPER_BIN="/tmp/assetripper/AssetRipper.GUI.Free"
+          if [ ! -f "$RIPPER_BIN" ]; then
+            echo "::error::AssetRipper.GUI.Free is missing from the verified 2.0.0 archive."
+            find /tmp/assetripper -maxdepth 4 -type f -print
             exit 1
           fi
           chmod +x "$RIPPER_BIN"
