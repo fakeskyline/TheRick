@@ -1,0 +1,92 @@
+name: Recover Windows Unity build
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_path:
+        description: "Path to the uploaded game ZIP inside the repository"
+        required: true
+        default: "input/Rick&Morty V.01.zip"
+  push:
+    paths:
+      - ".github/workflows/recover-unity.yml"
+      - "tools/extract_unity.py"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify input archive
+        id: input
+        shell: bash
+        run: |
+          ARCHIVE="${{ github.event.inputs.archive_path || 'input/Rick&Morty V.01.zip' }}"
+          test -f "$ARCHIVE" || { echo "::error::Archive not found: $ARCHIVE. Upload the ZIP to the repository at this path."; exit 1; }
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          unzip -t "$ARCHIVE"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Unity asset parser
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Extract Windows build
+        shell: bash
+        run: |
+          mkdir -p work/game work/recovered
+          unzip -q "${{ steps.input.outputs.archive }}" -d work/game
+          DATA_DIR="$(find work/game -type d -name 'Rick and Morty_Data' -print -quit)"
+          test -n "$DATA_DIR" || { echo "::error::Rick and Morty_Data directory not found"; exit 1; }
+          python tools/extract_unity.py "$DATA_DIR" --output work/recovered --dump-typetrees
+      - name: Decompile managed gameplay assembly
+        shell: bash
+        run: |
+          DLL="$(find work/game -type f -path '*/Managed/Assembly-CSharp.dll' -print -quit)"
+          test -n "$DLL" || { echo "::error::Assembly-CSharp.dll not found"; exit 1; }
+          dotnet tool install --global ilspycmd
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          ilspycmd -p -o work/decompiled "$DLL"
+      - name: Create recovery report
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# GitHub Actions recovery run"
+            echo
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Run: \`$GITHUB_RUN_ID\`"
+            echo
+            if test -f work/recovered/summary.json; then
+              echo "## Unity asset extraction summary"
+              cat work/recovered/summary.json
+            else
+              echo "Unity extraction did not produce summary.json."
+            fi
+            if test -d work/decompiled; then
+              echo
+              echo "Managed code decompilation directory created."
+            else
+              echo
+              echo "Managed code decompilation did not complete."
+            fi
+          } > work/RECOVERY_RUN.md
+      - name: Upload recovered project data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: therick-recovery-${{ github.run_number }}
+          path: |
+            work/recovered/
+            work/decompiled/
+            work/RECOVERY_RUN.md
+          if-no-files-found: warn
+          retention-days: 14
