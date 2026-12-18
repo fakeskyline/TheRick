@@ -47,13 +47,26 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          archive = Path("input/therick-unity-project.zip")
-          with ZipFile(archive) as zf:
-              print("ZIP entries:", len(zf.namelist()))
-              print("ZIP first entries:", zf.namelist()[:20])
+          outer = Path("input/therick-unity-project.zip")
+          bundle = Path("release-bundle")
+          bundle.mkdir(exist_ok=True)
+          with ZipFile(outer) as zf:
+              names = zf.namelist()
+              print("Release bundle entries:", len(names))
+              print("Release bundle files:", names[:30])
+              nested = next((n for n in names if n.replace("\\", "/").endswith("therick-unity-project.zip")), None)
+              if nested:
+                  zf.extract(nested, bundle)
+                  project_archive = bundle / nested
+              else:
+                  project_archive = outer
+          print("Unity project archive:", project_archive)
+          with ZipFile(project_archive) as zf:
+              print("Unity project ZIP entries:", len(zf.namelist()))
+              print("Unity project ZIP first entries:", zf.namelist()[:25])
               broken = zf.testzip()
               if broken:
-                  raise SystemExit(f"Corrupt ZIP member: {broken}")
+                  raise SystemExit(f"Corrupt Unity ZIP member: {broken}")
               zf.extractall("unity-project")
           base = Path("unity-project")
           version_files = list(base.rglob("ProjectVersion.txt"))
@@ -62,12 +75,11 @@ jobs:
           else:
               assets_dirs = [p for p in base.rglob("Assets") if p.is_dir()]
               if not assets_dirs:
-                  raise SystemExit("Archive extracted, but no Unity Assets directory was found.")
+                  raise SystemExit("Nested archive extracted, but no Unity Assets directory was found.")
               unity_root = assets_dirs[0].parent
           if not (unity_root / "Assets").is_dir():
               raise SystemExit(f"Invalid Unity project root: {unity_root}")
           print("Detected Unity project root:", unity_root)
-          print("Unity version file:", unity_root / "ProjectSettings/ProjectVersion.txt")
           Path("unity_root.txt").write_text(str(unity_root), encoding="utf-8")
           PY
           UNITY_ROOT="$(cat unity_root.txt)"
