@@ -115,7 +115,7 @@ jobs:
           fi
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
@@ -189,8 +189,40 @@ jobs:
           print("Configured Android debug keystore:", Path.home() / ".android" / "debug.keystore")
           PY
           test -s "$HOME/.android/debug.keystore"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          echo "Android SDK packages verified:"
+          find "$ANDROID_HOME" -maxdepth 2 -type d | sort | grep -E '/(platform-tools|platforms/android-35|build-tools/35.0.0|ndk/23.2.8568313|cmake/3.10.2.4988404)
+          test -s godot/build/TheRick-debug.apk
+          file godot/build/TheRick-debug.apk
+          sha256sum godot/build/TheRick-debug.apk
+
+      - name: Upload Godot project and recovery manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Godot-project
+          path: |
+            godot/
+            !godot/.godot/
+            !godot/build/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Godot-Android-debug
+          path: godot/build/TheRick-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
           mkdir -p godot/build
-          "$GODOT_BIN" --headless --path godot \
+          "$GODOT_BIN" --headless --verbose --path godot \
             --export-debug "Android" godot/build/TheRick-debug.apk
           test -s godot/build/TheRick-debug.apk
           file godot/build/TheRick-debug.apk
