@@ -46,14 +46,26 @@ jobs:
           echo "6f5d4352d36795b944243eb3ec790ec37dbca6d6756e52605bc8616e042d384e  /tmp/assetripper.tar.xz" | sha256sum -c -
           mkdir -p /tmp/assetripper
           tar -xJf /tmp/assetripper.tar.xz -C /tmp/assetripper
-          chmod +x /tmp/assetripper/AssetRipper
-          /tmp/assetripper/AssetRipper --help || true
+          echo "Extracted AssetRipper files:"
+          find /tmp/assetripper -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | head -100
+          RIPPER_BIN="$(find /tmp/assetripper -type f -perm /111 \\\n            \( -name 'AssetRipper' -o -name 'AssetRipper.GUI.Free' -o -name 'AssetRipper.GUI.Web' -o -name 'AssetRipper.GUI.Web' \) -print -quit)"
+          if [ -z "$RIPPER_BIN" ]; then
+            RIPPER_BIN="$(find /tmp/assetripper -type f -perm /111 -print -quit)"
+          fi
+          if [ -z "$RIPPER_BIN" ]; then
+            echo "No executable found in the AssetRipper archive."
+            find /tmp/assetripper -maxdepth 5 -type f -printf '%p\\n'
+            exit 1
+          fi
+          chmod +x "$RIPPER_BIN"
+          echo "RIPPER_BIN=$RIPPER_BIN" >> "$GITHUB_ENV"
+          "$RIPPER_BIN" --help || true
 
       - name: Load game and export editable Unity project
         shell: bash
         run: |
           set -euo pipefail
-          /tmp/assetripper/AssetRipper --headless --port 8090 > work/assetripper.log 2>&1 &
+          "$RIPPER_BIN" --headless --port 8090 > work/assetripper.log 2>&1 &
           RIPPER_PID=$!
           cleanup() { kill "$RIPPER_PID" 2>/dev/null || true; }
           trap cleanup EXIT
