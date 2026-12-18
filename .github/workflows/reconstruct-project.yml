@@ -1,0 +1,132 @@
+name: Reconstruct Unity project
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Game archive release tag"
+        required: true
+        type: string
+        default: "v0.1"
+  push:
+    paths:
+      - ".github/workflows/reconstruct-project.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download original Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'v0.1' }}
+        run: |
+          mkdir -p input work/game work/project
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "Rick.Morty.V.01.zip" --dir input
+          unzip -t input/Rick.Morty.V.01.zip
+          unzip -q input/Rick.Morty.V.01.zip -d work/game
+          GAME_ROOT="$(find work/game -type d -name 'Rick and Morty_Data' -printf '%h\n' -quit)"
+          test -n "$GAME_ROOT"
+          echo "GAME_ROOT=$GAME_ROOT" >> "$GITHUB_ENV"
+          test -f "$GAME_ROOT/Rick and Morty_Data/Managed/Assembly-CSharp.dll"
+
+      - name: Download AssetRipper 2.0.0 for Linux
+        run: |
+          curl -fL --retry 3 \
+            https://github.com/AssetRipper/AssetRipper/releases/download/2.0.0/AssetRipper_linux_x64.tar.xz \
+            -o /tmp/assetripper.tar.xz
+          echo "6f5d4352d36795b944243eb3ec790ec37dbca6d6756e52605bc8616e042d384e  /tmp/assetripper.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/assetripper
+          tar -xJf /tmp/assetripper.tar.xz -C /tmp/assetripper
+          chmod +x /tmp/assetripper/AssetRipper
+          /tmp/assetripper/AssetRipper --help || true
+
+      - name: Load game and export editable Unity project
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/assetripper/AssetRipper --headless --port 8090 > work/assetripper.log 2>&1 &
+          RIPPER_PID=$!
+          cleanup() { kill "$RIPPER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8090/ >/dev/null; then break; fi
+            if ! kill -0 "$RIPPER_PID" 2>/dev/null; then
+              cat work/assetripper.log
+              exit 1
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8090/ >/dev/null
+          echo "AssetRipper server ready"
+          curl -fsS -o work/load-response.txt -w "Load HTTP %{http_code}\n" \
+            -X POST -F "Path=$GAME_ROOT" http://127.0.0.1:8090/LoadFolder
+          cat work/load-response.txt || true
+          curl -fsS -o work/export-response.txt -w "Export HTTP %{http_code}\n" \
+            -X POST -F "Path=$GITHUB_WORKSPACE/work/project" \
+            -F "CreateSubfolder=false" http://127.0.0.1:8090/Export/UnityProject
+          cat work/export-response.txt || true
+          find work/project -maxdepth 4 -type f | head -200
+          test -d work/project/Assets || find work/project -type d -name Assets -print -quit | grep -q .
+          test -d work/project/ProjectSettings || find work/project -type d -name ProjectSettings -print -quit | grep -q .
+
+      - name: Inspect reconstructed project and write report
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p work
+          PROJECT_ROOT="$(find work/project -type d -name ProjectSettings -printf '%h\n' -quit || true)"
+          {
+            echo "# Unity project reconstruction"
+            echo
+            echo "- AssetRipper: 2.0.0"
+            echo "- Original engine: Unity 2020.3.17f1"
+            echo "- Source build: Windows player"
+            echo
+            if [ -n "$PROJECT_ROOT" ]; then
+              echo "## Project structure"
+              echo "- Project root: `$PROJECT_ROOT`"
+              echo "- Assets files: $(find "$PROJECT_ROOT/Assets" -type f 2>/dev/null | wc -l)"
+              echo "- Scenes: $(find "$PROJECT_ROOT/Assets" -type f -name '*.unity' 2>/dev/null | wc -l)"
+              echo "- Scripts: $(find "$PROJECT_ROOT/Assets" -type f -name '*.cs' 2>/dev/null | wc -l)"
+              echo "- Prefabs: $(find "$PROJECT_ROOT/Assets" -type f -name '*.prefab' 2>/dev/null | wc -l)"
+              echo "- Project version:"
+              cat "$PROJECT_ROOT/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true
+            else
+              echo "AssetRipper did not produce a complete Unity Editor project."
+              echo "Inspect work/assetripper.log and partial output before choosing fallback."
+            fi
+          } > work/RECONSTRUCTION_REPORT.md
+          cat work/RECONSTRUCTION_REPORT.md
+
+      - name: Package reconstructed project
+        if: always()
+        run: |
+          if find work/project -type d -name ProjectSettings -print -quit | grep -q .; then
+            PROJECT_ROOT="$(find work/project -type d -name ProjectSettings -printf '%h\n' -quit)"
+            cd "$PROJECT_ROOT"
+            zip -qr "$GITHUB_WORKSPACE/work/therick-unity-project.zip" .
+          fi
+          cd "$GITHUB_WORKSPACE"
+          zip -q -r work/reconstruction-diagnostics.zip work/RECONSTRUCTION_REPORT.md work/assetripper.log work/load-response.txt work/export-response.txt 2>/dev/null || true
+
+      - name: Upload reconstruction results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: therick-unity-reconstruction-${{ github.run_number }}
+          path: |
+            work/therick-unity-project.zip
+            work/reconstruction-diagnostics.zip
+            work/RECONSTRUCTION_REPORT.md
+            work/assetripper.log
+          if-no-files-found: warn
+          retention-days: 7
