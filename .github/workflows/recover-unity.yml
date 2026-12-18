@@ -3,15 +3,11 @@ name: Recover Windows Unity build
 on:
   workflow_dispatch:
     inputs:
-      archive_path:
-        description: "Path to the uploaded game ZIP inside the repository"
+      release_tag:
+        description: "Published GitHub Release tag containing the game ZIP"
         required: true
-        default: "input/Rick&Morty V.01.zip"
-  push:
-    paths:
-      - ".github/workflows/recover-unity.yml"
-      - "tools/extract_unity.py"
-      - "requirements.txt"
+        type: string
+        default: "v0.1"
 
 permissions:
   contents: read
@@ -23,14 +19,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify input archive
-        id: input
+      - name: Download game archive from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: bash
         run: |
-          ARCHIVE="${{ github.event.inputs.archive_path || 'input/Rick&Morty V.01.zip' }}"
-          test -f "$ARCHIVE" || { echo "::error::Archive not found: $ARCHIVE. Upload the ZIP to the repository at this path."; exit 1; }
-          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
-          unzip -t "$ARCHIVE"
+          mkdir -p input
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "Rick&Morty V.01.zip" \
+            --dir input
+          test -s "input/Rick&Morty V.01.zip" || {
+            echo "::error::The release does not contain Rick&Morty V.01.zip"
+            exit 1
+          }
+          unzip -t "input/Rick&Morty V.01.zip"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -43,7 +47,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p work/game work/recovered
-          unzip -q "${{ steps.input.outputs.archive }}" -d work/game
+          unzip -q "input/Rick&Morty V.01.zip" -d work/game
           DATA_DIR="$(find work/game -type d -name 'Rick and Morty_Data' -print -quit)"
           test -n "$DATA_DIR" || { echo "::error::Rick and Morty_Data directory not found"; exit 1; }
           python tools/extract_unity.py "$DATA_DIR" --output work/recovered --dump-typetrees
@@ -63,11 +67,12 @@ jobs:
         if: always()
         shell: bash
         run: |
+          mkdir -p work
           {
             echo "# GitHub Actions recovery run"
             echo
-            echo "- Commit: \`$GITHUB_SHA\`"
-            echo "- Run: \`$GITHUB_RUN_ID\`"
+            echo "- Commit: `$GITHUB_SHA`"
+            echo "- Run: `$GITHUB_RUN_ID`"
             echo
             if test -f work/recovered/summary.json; then
               echo "## Unity asset extraction summary"
