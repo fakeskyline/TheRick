@@ -167,6 +167,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          preset = Path("godot/export_presets.cfg")
+          content = preset.read_text(encoding="utf-8")
+          values = {
+              'keystore/debug': f'"{Path.home() / ".android" / "debug.keystore"}"',
+              'keystore/debug_user': '"androiddebugkey"',
+              'keystore/debug_password': '"android"',
+          }
+          lines = content.splitlines()
+          for key, value in values.items():
+              prefix = key + "="
+              for index, line in enumerate(lines):
+                  if line.startswith(prefix):
+                      lines[index] = prefix + value
+                      break
+              else:
+                  raise SystemExit(f"Missing Android export setting: {key}")
+          preset.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print("Configured Android debug keystore:", Path.home() / ".android" / "debug.keystore")
+          PY
+          test -s "$HOME/.android/debug.keystore"
           mkdir -p godot/build
           "$GODOT_BIN" --headless --path godot \
             --export-debug "Android" godot/build/TheRick-debug.apk
