@@ -193,7 +193,7 @@ jobs:
           test -d "$ANDROID_HOME/ndk/23.2.8568313"
           test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
           mkdir -p godot/build
-          "$GODOT_BIN" --headless --verbose --path godot --export-debug "Android" godot/build/TheRick-debug.apk
+          "$GODOT_BIN" --headless --verbose --path godot --export-debug "Android" build/TheRick-debug.apk
           test -s godot/build/TheRick-debug.apk
           file godot/build/TheRick-debug.apk
           sha256sum godot/build/TheRick-debug.apk
