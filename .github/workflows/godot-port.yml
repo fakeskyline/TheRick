@@ -218,3 +218,14 @@ jobs:
           path: godot/build/TheRick-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload recovered Unity source for native scene and gameplay conversion
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRick-Recovered-Unity-Source
+          path: |
+            unity-project/Assets/
+            unity-project/ProjectSettings/
+          if-no-files-found: error
+          retention-days: 7
